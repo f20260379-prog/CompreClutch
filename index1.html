@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CompreClutch — Compre Marks & Survival Calculator</title>
+  <meta name="description" content="Enter your pre-compre score and target percentage to calculate the exact marks you need to survive finals." />
+  <meta name="theme-color" content="#09090b" />
+
+  <!-- Open Graph & Social Preview Tags (for WhatsApp, Discord & GitHub Pages sharing) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="CompreClutch — How Cooked Are You for Compres?" />
+  <meta property="og:description" content="Enter your pre-compre score and target percentage to calculate the exact marks you need to survive finals." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="CompreClutch — Compre Marks & Survival Calculator" />
+  <meta name="twitter:description" content="Calculate the exact Compre marks you need to survive finals." />
+
+  <!-- Inline SVG Lightning Favicon (zero external image files needed on GitHub Pages) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Cpath d='M35 10L15 36h16l-2 18 20-26H33l2-18z' fill='%23ffffff'/%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Inter & JetBrains Mono for crisp tabular numbers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            canvas: '#09090b',
+            card: '#18181b',
+            cardHover: '#1f1f23',
+          },
+          keyframes: {
+            fatePulse: {
+              '0%': { transform: 'scale(1)', boxShadow: '0 0 0 0 rgba(99, 102, 241, 0.55)' },
+              '50%': { transform: 'scale(1.015)', boxShadow: '0 0 0 12px rgba(99, 102, 241, 0)' },
+              '100%': { transform: 'scale(1)', boxShadow: '0 0 0 0 rgba(99, 102, 241, 0)' },
+            },
+            shimmer: {
+              '0%': { transform: 'translateX(-100%)' },
+              '100%': { transform: 'translateX(100%)' },
+            },
+            highlightCard: {
+              '0%, 100%': { borderColor: 'rgba(255, 255, 255, 0.08)' },
+              '40%': { borderColor: 'rgba(99, 102, 241, 0.75)', boxShadow: '0 0 32px rgba(99, 102, 241, 0.2)' },
+            }
+          },
+          animation: {
+            'fate-pulse': 'fatePulse 0.65s cubic-bezier(0.22, 1, 0.36, 1)',
+            'shimmer': 'shimmer 1.1s ease-in-out',
+            'highlight-card': 'highlightCard 1.6s ease-out',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base dark styling & overflow protection */
+    html, body {
+      background-color: #09090b;
+      color: #fafafa;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom Range Slider Styling for Syllabus Covered */
+    input[type="range"].compre-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 9999px;
+      background: #27272a;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].compre-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #6366f1;
+      border: 3px solid #eef2ff;
+      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.55);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"].compre-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #818cf8;
+    }
+
+    input[type="range"].compre-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #6366f1;
+      border: 3px solid #eef2ff;
+      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.55);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    /* Hide default number input spinners for cleaner mobile UX */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Subtle diagonal hazard stripes for >100% cooked meter */
+    .cooked-stripes {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(244, 63, 94, 0.25),
+        rgba(244, 63, 94, 0.25) 8px,
+        rgba(225, 29, 72, 0.45) 8px,
+        rgba(225, 29, 72, 0.45) 16px
+      );
+    }
+
+    /* Playful pop & tilt animation when tapping farhan-javed.jpg */
+    @keyframes memePopTilt {
+      0% { transform: scale(1) rotate(0deg); }
+      30% { transform: scale(1.06) rotate(-2.5deg); }
+      65% { transform: scale(0.98) rotate(2deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .meme-pop {
+      animation: memePopTilt 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Secret 3 AM All-Nighter Overdrive Mode accents */
+    body.overdrive-mode {
+      background-image: radial-gradient(circle at 50% 0%, rgba(217, 70, 239, 0.16), rgba(6, 182, 212, 0.1) 42%, transparent 72%);
+    }
+
+    body.overdrive-mode #result-box {
+      box-shadow: 0 0 36px rgba(217, 70, 239, 0.18), 0 0 18px rgba(6, 182, 212, 0.14);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#09090b] text-zinc-100 font-sans antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Ambient Top Radial Glow (pointer-events-none, strictly clipped) -->
+  <div class="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[460px] overflow-hidden">
+    <div class="mx-auto h-full max-w-4xl bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.16),_rgba(16,185,129,0.05)_45%,_transparent_75%)]"></div>
+  </div>
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 border-b border-[#27272a] bg-[#09090b]/85 backdrop-blur-md">
+    <div class="mx-auto flex max-w-3xl items-center justify-between px-4 py-3 sm:px-6">
+      <a href="#" class="group flex items-center gap-2.5">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/25 transition-transform group-hover:scale-105">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+        </div>
+        <span class="text-base font-extrabold tracking-tight text-white sm:text-lg">
+          Compre<span class="text-indigo-400">Clutch</span>
+        </span>
+      </a>
+
+      <button
+        id="compre-season-pill"
+        type="button"
+        title="Compre Season"
+        class="inline-flex cursor-pointer select-none items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400 transition active:scale-95"
+      >
+        <span id="compre-season-dot" class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+        <span id="compre-season-label">Compre Season</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="mx-auto max-w-3xl px-4 pb-20 pt-8 sm:px-6 sm:pt-12">
+
+    <!-- 1. HERO SECTION -->
+    <section class="mb-8 text-center sm:mb-10">
+      <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-indigo-500/25 bg-indigo-500/10 px-3.5 py-1 text-xs font-medium text-indigo-300">
+        <span class="relative flex h-2 w-2">
+          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-indigo-400 opacity-75"></span>
+          <span class="relative inline-flex h-2 w-2 rounded-full bg-indigo-500"></span>
+        </span>
+        <span>Exam Survival Utility</span>
+      </div>
+
+      <h1 class="text-3xl font-black tracking-tight text-white sm:text-5xl sm:leading-[1.12]">
+        How <span class="bg-gradient-to-r from-indigo-400 via-violet-400 to-amber-300 bg-clip-text text-transparent">Cooked</span> Are You for Compres?
+      </h1>
+
+      <p class="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-zinc-400 sm:mt-4 sm:text-base">
+        Enter your pre-compre score and target percentage to calculate the exact marks you need to survive finals.
+      </p>
+    </section>
+
+    <!-- 2. INTERACTIVE COMPRE MARKS & SURVIVAL CALCULATOR CARD -->
+    <section aria-label="Compre Marks Calculator" class="mb-10 sm:mb-12">
+      <div class="rounded-3xl border border-[#27272a] bg-[#18181b] p-5 shadow-2xl shadow-black/60 sm:p-7">
+
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-[#27272a] pb-4">
+          <div class="flex items-center gap-2">
+            <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500/15 text-sm text-indigo-400">🧮</span>
+            <h2 class="text-base font-bold text-white sm:text-lg">Compre Marks &amp; Survival Calculator</h2>
+          </div>
+          <button
+            id="reset-calc-btn"
+            type="button"
+            class="rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-200"
+          >
+            Reset Defaults
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="rounded-2xl border border-[#27272a] bg-zinc-950/70 p-4 transition focus-within:border-indigo-500/60 focus-within:ring-2 focus-within:ring-indigo-500/20">
+            <label for="pre-scored" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Pre-Compre Scored
+            </label>
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+              <input
+                id="pre-scored"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="0.5"
+                value="26"
+                class="w-full bg-transparent font-mono text-2xl font-bold text-white outline-none placeholder:text-zinc-600"
+              />
+              <span class="text-xs font-medium text-zinc-500">pts</span>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-[#27272a] bg-zinc-950/70 p-4 transition focus-within:border-indigo-500/60 focus-within:ring-2 focus-within:ring-indigo-500/20">
+            <label for="pre-max" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Pre-Compre Max Marks
+            </label>
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+              <input
+                id="pre-max"
+                type="number"
+                inputmode="decimal"
+                min="1"
+                step="1"
+                value="60"
+                class="w-full bg-transparent font-mono text-2xl font-bold text-white outline-none placeholder:text-zinc-600"
+              />
+              <span class="text-xs font-medium text-zinc-500">max</span>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-[#27272a] bg-zinc-950/70 p-4 transition focus-within:border-indigo-500/60 focus-within:ring-2 focus-within:ring-indigo-500/20">
+            <label for="compre-max" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Compre Max Marks
+            </label>
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+              <input
+                id="compre-max"
+                type="number"
+                inputmode="decimal"
+                min="1"
+                step="1"
+                value="40"
+                class="w-full bg-transparent font-mono text-2xl font-bold text-white outline-none placeholder:text-zinc-600"
+              />
+              <span class="text-xs font-medium text-zinc-500">max</span>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-[#27272a] bg-zinc-950/70 p-4 transition focus-within:border-indigo-500/60 focus-within:ring-2 focus-within:ring-indigo-500/20">
+            <label for="target-pct" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Target Overall %
+            </label>
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+              <input
+                id="target-pct"
+                type="number"
+                inputmode="decimal"
+                min="1"
+                step="1"
+                value="60"
+                class="w-full bg-transparent font-mono text-2xl font-bold text-white outline-none placeholder:text-zinc-600"
+              />
+              <span class="font-mono text-sm font-bold text-indigo-400">%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <span class="mr-1 text-xs font-medium text-zinc-500">Presets:</span>
+          <button
+            type="button"
+            data-preset="40"
+            class="preset-pill rounded-xl border border-[#27272a] bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-zinc-300 transition hover:border-indigo-500/50 hover:text-white active:scale-95"
+          >
+            Just Pass (40%)
+          </button>
+          <button
+            type="button"
+            data-preset="60"
+            class="preset-pill rounded-xl border border-indigo-500 bg-indigo-500/20 px-3.5 py-2 text-xs font-semibold text-indigo-200 transition hover:border-indigo-400 active:scale-95"
+          >
+            Safe Av (60%)
+          </button>
+          <button
+            type="button"
+            data-preset="80"
+            class="preset-pill rounded-xl border border-[#27272a] bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-zinc-300 transition hover:border-indigo-500/50 hover:text-white active:scale-95"
+          >
+            Top Grade (80%)
+          </button>
+        </div>
+
+        <p id="input-warning" class="mt-3 hidden rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+          Heads up: Your Pre-Compre scored marks exceed Pre-Compre max marks. Double-check your numbers!
+        </p>
+
+        <div class="mt-4 rounded-2xl border border-[#27272a] bg-zinc-950/70 p-4">
+          <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <label for="syllabus-slider" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Syllabus Covered %
+            </label>
+            <div class="flex items-center gap-2">
+              <span id="panic-badge" class="rounded-lg border border-rose-500/30 bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-300">
+                🔥 High Panic
+              </span>
+              <span id="syllabus-badge" class="rounded-lg bg-indigo-500/15 px-2.5 py-1 font-mono text-xs font-bold text-indigo-300">
+                30%
+              </span>
+            </div>
+          </div>
+
+          <input
+            id="syllabus-slider"
+            type="range"
+            min="0"
+            max="100"
+            step="5"
+            value="30"
+            class="compre-slider"
+          />
+
+          <div class="mt-2 flex justify-between text-[11px] font-medium text-zinc-500">
+            <span>0% (Haven't opened slides)</span>
+            <span>50% (Mid-prep)</span>
+            <span>100% (Locked in)</span>
+          </div>
+        </div>
+
+        <div class="mt-5">
+          <button
+            id="calculate-fate-btn"
+            type="button"
+            class="relative w-full overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-600/25 transition hover:brightness-110 active:scale-[0.99] sm:text-base"
+          >
+            <span id="btn-shimmer" class="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent"></span>
+            <span class="relative flex items-center justify-center gap-2">
+              <span>⚡ Calculate My Fate</span>
+            </span>
+          </button>
+        </div>
+
+        <!-- LIVE RESULT DASHBOARD -->
+        <div
+          id="result-box"
+          class="relative mt-5 hidden overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-b from-zinc-900/95 to-zinc-950 p-5 transition-all duration-300"
+        >
+          <!-- 10-Second Dramatic Fate Loading Overlay -->
+          <div
+            id="fate-loading-overlay"
+            class="absolute inset-0 z-20 hidden flex-col items-center justify-center rounded-2xl bg-zinc-950/75 px-5 py-6 text-center backdrop-blur-md transition-opacity duration-300"
+          >
+            <div class="relative mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-indigo-500/40 bg-indigo-500/15 shadow-lg shadow-indigo-500/25">
+              <span class="animate-spin text-2xl">🔮</span>
+            </div>
+
+            <div class="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 font-mono text-xs font-bold text-amber-300">
+              <span class="h-1.5 w-1.5 animate-ping rounded-full bg-amber-400"></span>
+              <span>DECODING FATE IN <span id="fate-countdown">10</span>s</span>
+            </div>
+
+            <p
+              id="fate-loading-quip"
+              class="mt-3 max-w-md text-sm font-bold leading-snug text-white sm:text-base"
+            >
+              Consulting the relative grading gods...
+            </p>
+
+            <!-- 10-second progress bar -->
+            <div class="mt-4 h-2 w-full max-w-xs overflow-hidden rounded-full bg-zinc-800">
+              <div
+                id="fate-loading-bar"
+                class="h-full rounded-full bg-gradient-to-r from-indigo-500 via-fuchsia-500 to-amber-400 transition-all duration-200"
+                style="width: 0%;"
+              ></div>
+            </div>
+
+            <!-- Skip Timer Button -->
+            <button
+              id="skip-fate-btn"
+              type="button"
+              class="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-zinc-900/90 px-3.5 py-1.5 text-xs font-semibold text-zinc-300 shadow-md transition hover:border-indigo-400/50 hover:bg-zinc-800 hover:text-white active:scale-95"
+            >
+              <span>Skip ⏭</span>
+            </button>
+          </div>
+
+          <!-- Inner Result Content (blurred during 10s suspense countdown) -->
+          <div id="result-inner-content" class="transition-all duration-500">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span
+                id="diagnosis-badge"
+                class="inline-flex items-center gap-1.5 rounded-full border border-rose-500/35 bg-rose-500/15 px-3 py-1 text-xs font-bold text-rose-300"
+              >
+                🔥 Red Alert — Danger Zone
+              </span>
+
+              <button
+                id="share-fate-btn"
+                type="button"
+                class="inline-flex items-center gap-1 rounded-lg border border-[#27272a] bg-zinc-800/80 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition hover:bg-zinc-700 hover:text-white active:scale-95"
+                title="Copy your Compre fate to share in group chats"
+              >
+                <span>📋 Share Fate</span>
+              </button>
+            </div>
+
+            <div class="mt-4">
+              <p class="text-xs font-medium uppercase tracking-wider text-zinc-400">Required in Compre</p>
+              <div id="marks-headline" class="mt-1 font-mono text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                34 / 40 marks needed <span class="text-amber-400">(85%)</span>
+              </div>
+              <p id="marks-subtext" class="mt-1.5 text-xs leading-relaxed text-zinc-400 sm:text-sm">
+                85% needed with 70% of the syllabus untouched? Time to lock in on high-weightage topics immediately.
+              </p>
+            </div>
+
+            <div class="mt-4">
+              <div class="mb-1.5 flex items-center justify-between text-[11px] font-medium text-zinc-400">
+                <span>Compre Difficulty Meter</span>
+                <span id="meter-label" class="font-mono text-zinc-300">85% of Compre</span>
+              </div>
+              <div class="h-2.5 w-full overflow-hidden rounded-full bg-zinc-800">
+                <div
+                  id="difficulty-bar"
+                  class="h-full rounded-full bg-gradient-to-r from-amber-500 to-rose-500 transition-all duration-300"
+                  style="width: 85%;"
+                ></div>
+              </div>
+            </div>
+
+            <!-- INTERACTIVE TENOR GIF EASTER EGG REACTION CARD -->
+            <div
+              id="easter-egg-card"
+              class="mt-5 hidden rounded-2xl border border-amber-500/35 bg-zinc-900/90 p-4 text-center shadow-inner transition-all"
+            >
+              <div
+                id="meme-interactive-wrap"
+                class="relative mx-auto max-w-sm overflow-hidden rounded-xl border border-zinc-700 bg-zinc-950 shadow-lg transition hover:border-amber-400/60"
+              >
+                <!-- Official Tenor GIF Embed -->
+                <div id="tenor-gif-container" class="w-full overflow-hidden rounded-xl">
+                  <div
+                    class="tenor-gif-embed"
+                    data-postid="10395667130955957221"
+                    data-share-method="host"
+                    data-aspect-ratio="1.1267"
+                    data-width="100%"
+                  >
+                    <a href="https://tenor.com/view/farhan-javed-farhan-kbc-amitabh-aap-yaha-aajaye-gif-10395667130955957221">Farhan Javed GIF</a>from
+                    <a href="https://tenor.com/search/farhan-gifs">Farhan GIFs</a>
+                  </div>
+                </div>
+
+                <!-- Reaction Counter Badge (appears on tap/click of caption bar) -->
+                <span
+                  id="meme-tap-badge"
+                  class="pointer-events-none hidden items-center gap-1 rounded-full border border-amber-400/40 bg-zinc-950/90 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-300 shadow-md backdrop-blur-sm absolute right-2.5 top-2.5 z-10"
+                >
+                  🔥 x1
+                </span>
+              </div>
+
+              <!-- Interactive Caption Button (cycles captions & pops card without blocking the Tenor iframe) -->
+              <button
+                id="meme-caption-btn"
+                type="button"
+                aria-label="Tap caption for another reaction"
+                class="group mt-3 inline-flex w-full max-w-sm cursor-pointer select-none flex-col items-center justify-center rounded-xl border border-amber-500/20 bg-zinc-950/75 px-3.5 py-2 transition hover:border-amber-400/50 hover:bg-zinc-950 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-amber-400/50"
+              >
+                <span id="easter-egg-caption" class="text-sm font-semibold tracking-wide text-amber-300">
+                  just for fun
+                </span>
+                <span class="mt-0.5 text-[10px] font-medium text-zinc-400 transition group-hover:text-zinc-200">
+                  Tap for vibes ↻
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="mt-14 text-center">
+      <div class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900/80 px-5 py-2.5 shadow-lg shadow-black/40 backdrop-blur-sm">
+        <span class="text-sm font-semibold tracking-wide text-zinc-300 sm:text-base">
+          made with <span class="inline-block animate-pulse text-base sm:text-lg">❤️</span> by
+          <span class="bg-gradient-to-r from-indigo-400 via-violet-400 to-fuchsia-400 bg-clip-text font-extrabold text-transparent">
+            Atharva
+          </span>
+        </span>
+      </div>
+    </footer>
+  </main>
+
+  <div
+    id="toast-banner"
+    class="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 translate-y-4 opacity-0 transition-all duration-300"
+  >
+    <div class="flex items-center gap-2 rounded-full border border-white/15 bg-zinc-900/95 px-4 py-2.5 text-xs font-semibold text-white shadow-xl backdrop-blur-md">
+      <span id="toast-icon">✅</span>
+      <span id="toast-message">Copied to clipboard!</span>
+    </div>
+  </div>
+
+  <div
+    id="overdrive-toast"
+    class="fixed bottom-5 right-4 left-4 z-50 mx-auto hidden max-w-md rounded-2xl border border-fuchsia-500/45 bg-zinc-950/95 p-3 shadow-2xl shadow-fuchsia-500/20 backdrop-blur-md sm:left-auto sm:right-5"
+  >
+    <div class="flex items-center gap-3">
+      <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-fuchsia-400/40 bg-gradient-to-br from-fuchsia-600/30 to-indigo-600/30 font-mono text-xs font-extrabold text-fuchsia-200">
+        3AM
+      </div>
+      <div class="min-w-0 flex-1">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-fuchsia-400">Secret Mode Unlocked</p>
+        <p class="mt-0.5 text-xs font-semibold leading-snug text-zinc-100">
+          3 AM Caffeine Overdrive Unlocked — May relative grading have mercy.
+        </p>
+      </div>
+      <button
+        id="close-overdrive-toast"
+        type="button"
+        aria-label="Dismiss notification"
+        class="shrink-0 rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
+      >
+        ✕
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const preScoredInput = document.getElementById('pre-scored');
+      const preMaxInput = document.getElementById('pre-max');
+      const compreMaxInput = document.getElementById('compre-max');
+      const targetPctInput = document.getElementById('target-pct');
+      const syllabusSlider = document.getElementById('syllabus-slider');
+      const syllabusBadge = document.getElementById('syllabus-badge');
+      const panicBadge = document.getElementById('panic-badge');
+      const presetPills = document.querySelectorAll('.preset-pill');
+      const inputWarning = document.getElementById('input-warning');
+
+      const calculateFateBtn = document.getElementById('calculate-fate-btn');
+      const btnShimmer = document.getElementById('btn-shimmer');
+      const resetCalcBtn = document.getElementById('reset-calc-btn');
+
+      const resultBox = document.getElementById('result-box');
+      const resultInnerContent = document.getElementById('result-inner-content');
+      const fateLoadingOverlay = document.getElementById('fate-loading-overlay');
+      const fateCountdownEl = document.getElementById('fate-countdown');
+      const fateLoadingQuip = document.getElementById('fate-loading-quip');
+      const fateLoadingBar = document.getElementById('fate-loading-bar');
+      const skipFateBtn = document.getElementById('skip-fate-btn');
+      const diagnosisBadge = document.getElementById('diagnosis-badge');
+      const marksHeadline = document.getElementById('marks-headline');
+      const marksSubtext = document.getElementById('marks-subtext');
+      const meterLabel = document.getElementById('meter-label');
+      const difficultyBar = document.getElementById('difficulty-bar');
+      const easterEggCard = document.getElementById('easter-egg-card');
+      const memeInteractiveWrap = document.getElementById('meme-interactive-wrap');
+      const memeCaptionBtn = document.getElementById('meme-caption-btn');
+      const memeTapBadge = document.getElementById('meme-tap-badge');
+      const easterEggCaption = document.getElementById('easter-egg-caption');
+      const shareFateBtn = document.getElementById('share-fate-btn');
+
+      const compreSeasonPill = document.getElementById('compre-season-pill');
+      const compreSeasonDot = document.getElementById('compre-season-dot');
+      const compreSeasonLabel = document.getElementById('compre-season-label');
+      const overdriveToast = document.getElementById('overdrive-toast');
+      const closeOverdriveToast = document.getElementById('close-overdrive-toast');
+
+      const toastBanner = document.getElementById('toast-banner');
+      const toastIcon = document.getElementById('toast-icon');
+      const toastMessage = document.getElementById('toast-message');
+
+      // State tracker for sharing result summary & Easter eggs
+      let currentShareSummary = '';
+      let toastTimeout = null;
+      let activeMemeTrigger = null;
+      let memeTapCount = 0;
+      let memeCaptionIndex = 0;
+      let activeCaptionPool = [];
+      let headerTapCount = 0;
+      let headerTapTimer = null;
+      let overdriveUnlocked = false;
+      let lastMemeNumberTriggered = null;
+      let tenorEmbedInitialized = false;
+      let fateRevealTimer = null;
+      let isRevealingFate = false;
+      let hasCalculatedOnce = false;
+
+      const FATE_LOADING_QUIPS = [
+        "☢️ Reviving nuclear launch codes to unlock your CGPA...",
+        "🧠 Hacking NASA's mainframe just to find 2 extra step-marks...",
+        "🙏 Bribing the relative grading gods with 3 AM cold coffee..."
+      ];
+
+      const BONUS_EXAM_CAPTIONS = [
+        "Syllabus: 10 chapters. Time left: 4 hours and a dream.",
+        "Me staring at Question 1(a) like it's written in ancient hieroglyphics.",
+        "Relative grading is the only startup unicorn we believe in tonight.",
+        "Opening the lecture slides for the first time at 2:47 AM...",
+        "Plot twist: The prof said 'everything is from the notes' (it wasn't)."
+      ];
+
+      function ensureTenorEmbedLoaded() {
+        if (tenorEmbedInitialized) return;
+        tenorEmbedInitialized = true;
+
+        try {
+          const existingScript = document.querySelector('script[src*="tenor.com/embed.js"]');
+          if (existingScript) {
+            existingScript.remove();
+          }
+          const script = document.createElement('script');
+          script.type = 'text/javascript';
+          script.async = true;
+          script.src = 'https://tenor.com/embed.js';
+          document.body.appendChild(script);
+        } catch (err) {
+          // Graceful fallback: the anchor links inside .tenor-gif-embed remain clickable
+        }
+      }
+
+      function showToast(message, icon = '✅') {
+        if (!toastBanner || !toastMessage || !toastIcon) return;
+        toastIcon.textContent = icon;
+        toastMessage.textContent = message;
+
+        toastBanner.classList.remove('opacity-0', 'translate-y-4');
+        toastBanner.classList.add('opacity-100', 'translate-y-0');
+
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastBanner.classList.remove('opacity-100', 'translate-y-0');
+          toastBanner.classList.add('opacity-0', 'translate-y-4');
+        }, 2600);
+      }
+
+      function copyTextToClipboard(text, successMsg = 'Copied to clipboard!') {
+        try {
+          const tempTextArea = document.createElement('textarea');
+          tempTextArea.value = text;
+          tempTextArea.setAttribute('readonly', '');
+          tempTextArea.style.position = 'fixed';
+          tempTextArea.style.left = '-9999px';
+          document.body.appendChild(tempTextArea);
+          tempTextArea.select();
+          const successful = document.execCommand('copy');
+          document.body.removeChild(tempTextArea);
+
+          if (successful) {
+            showToast(successMsg, '📋');
+            return;
+          }
+        } catch (err) {
+          // Fallback handled below
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text)
+            .then(() => showToast(successMsg, '📋'))
+            .catch(() => showToast('Select and copy manually if blocked.', '⚠️'));
+        } else {
+          showToast('Select and copy manually if blocked.', '⚠️');
+        }
+      }
+
+      function syncMemeReactionCard(triggerType, primaryCaption) {
+        if (!triggerType) {
+          activeMemeTrigger = null;
+          easterEggCard.classList.add('hidden');
+          return;
+        }
+
+        easterEggCard.classList.remove('hidden');
+        ensureTenorEmbedLoaded();
+
+        if (activeMemeTrigger !== triggerType) {
+          activeMemeTrigger = triggerType;
+          memeCaptionIndex = 0;
+          activeCaptionPool = [primaryCaption, ...BONUS_EXAM_CAPTIONS];
+          easterEggCaption.textContent = activeCaptionPool[0];
+        }
+      }
+
+      function handleMemeTap() {
+        memeTapCount += 1;
+        memeTapBadge.textContent = `🔥 x${memeTapCount}`;
+        memeTapBadge.classList.remove('hidden');
+        memeTapBadge.classList.add('inline-flex');
+
+        memeInteractiveWrap.classList.remove('meme-pop');
+        void memeInteractiveWrap.offsetWidth;
+        memeInteractiveWrap.classList.add('meme-pop');
+
+        if (activeCaptionPool.length > 0) {
+          memeCaptionIndex = (memeCaptionIndex + 1) % activeCaptionPool.length;
+          easterEggCaption.textContent = activeCaptionPool[memeCaptionIndex];
+        }
+      }
+
+      function toggleOverdriveMode(forceState) {
+        overdriveUnlocked = typeof forceState === 'boolean' ? forceState : !overdriveUnlocked;
+
+        if (overdriveUnlocked) {
+          document.body.classList.add('overdrive-mode');
+          compreSeasonPill.className =
+            'inline-flex cursor-pointer select-none items-center gap-1.5 rounded-full border border-fuchsia-500/45 bg-fuchsia-500/15 px-3 py-1 text-xs font-semibold text-fuchsia-300 shadow-sm shadow-fuchsia-500/20 transition active:scale-95';
+          compreSeasonDot.className = 'h-1.5 w-1.5 animate-ping rounded-full bg-fuchsia-400';
+          compreSeasonLabel.textContent = '3 AM Overdrive';
+          overdriveToast.classList.remove('hidden');
+        } else {
+          document.body.classList.remove('overdrive-mode');
+          compreSeasonPill.className =
+            'inline-flex cursor-pointer select-none items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400 transition active:scale-95';
+          compreSeasonDot.className = 'h-1.5 w-1.5 rounded-full bg-emerald-400';
+          compreSeasonLabel.textContent = 'Compre Season';
+          overdriveToast.classList.add('hidden');
+          showToast('Back to standard Compre mode', '🌙');
+        }
+      }
+
+      function formatMark(num) {
+        return Number.isInteger(num) ? num.toString() : num.toFixed(1).replace(/\.0$/, '');
+      }
+
+      function updatePresetPillStyles(activeTarget) {
+        presetPills.forEach((pill) => {
+          const presetVal = Number(pill.dataset.preset);
+          if (presetVal === activeTarget) {
+            pill.className =
+              'preset-pill rounded-xl border border-indigo-500 bg-indigo-500/20 px-3.5 py-2 text-xs font-semibold text-indigo-200 transition hover:border-indigo-400 active:scale-95';
+          } else {
+            pill.className =
+              'preset-pill rounded-xl border border-[#27272a] bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-zinc-300 transition hover:border-indigo-500/50 hover:text-white active:scale-95';
+          }
+        });
+      }
+
+      function updateSliderVisuals(val) {
+        syllabusBadge.textContent = `${val}%`;
+        syllabusSlider.style.background = `linear-gradient(to right, #6366f1 0%, #6366f1 ${val}%, #27272a ${val}%, #27272a 100%)`;
+
+        if (val <= 15) {
+          panicBadge.textContent = '🚨 Maximum Panic';
+          panicBadge.className = 'rounded-lg border border-rose-500/35 bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-300';
+        } else if (val <= 35) {
+          panicBadge.textContent = '🔥 High Panic';
+          panicBadge.className = 'rounded-lg border border-rose-500/30 bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-300';
+        } else if (val <= 60) {
+          panicBadge.textContent = '⚡ Moderate Panic';
+          panicBadge.className = 'rounded-lg border border-amber-500/30 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-300';
+        } else if (val <= 85) {
+          panicBadge.textContent = '✨ Controlled';
+          panicBadge.className = 'rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300';
+        } else {
+          panicBadge.textContent = '🧊 Zero Panic';
+          panicBadge.className = 'rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300';
+        }
+      }
+
+      function calculateSurvival(triggerAnimation = false) {
+        const preScored = Math.max(0, parseFloat(preScoredInput.value) || 0);
+        const preMax = Math.max(1, parseFloat(preMaxInput.value) || 60);
+        const compreMax = Math.max(1, parseFloat(compreMaxInput.value) || 40);
+        const targetPct = Math.max(1, parseFloat(targetPctInput.value) || 40);
+        const syllabusCovered = Math.min(100, Math.max(0, parseInt(syllabusSlider.value, 10) || 0));
+        const syllabusLeft = 100 - syllabusCovered;
+
+        if (preScored > preMax) {
+          inputWarning.classList.remove('hidden');
+        } else {
+          inputWarning.classList.add('hidden');
+        }
+
+        if (targetPct === 69 || targetPct === 420) {
+          if (lastMemeNumberTriggered !== targetPct) {
+            lastMemeNumberTriggered = targetPct;
+            toggleOverdriveMode(true);
+          }
+        } else {
+          lastMemeNumberTriggered = null;
+        }
+
+        updatePresetPillStyles(targetPct);
+        updateSliderVisuals(syllabusCovered);
+
+        const totalMax = preMax + compreMax;
+        const targetTotalMarks = (targetPct / 100) * totalMax;
+        const rawMarksNeeded = targetTotalMarks - preScored;
+        const marksNeeded = Math.max(0, rawMarksNeeded);
+        const reqComprePct = (marksNeeded / compreMax) * 100;
+        const roundedReqPct = Math.round(reqComprePct * 10) / 10;
+
+        // Show the Farhan-Javed Tenor GIF only when Target Overall % exceeds 100
+        if (targetPct > 100) {
+          syncMemeReactionCard('over-100', 'just for fun');
+        } else {
+          syncMemeReactionCard(null, '');
+        }
+
+        let badgeText = '';
+        let badgeClasses = '';
+        let boxBorderClass = 'border-[#27272a]';
+        let accentTextClass = 'text-indigo-400';
+        let barClasses = 'bg-gradient-to-r from-indigo-500 to-emerald-400';
+        let headlineHTML = '';
+        let subtext = '';
+
+        if (targetPct > 100) {
+          badgeText = '🚀 Beyond 100% — Mythical Grade Unlocked';
+          badgeClasses = 'border-amber-500/40 bg-amber-500/20 text-amber-300';
+          boxBorderClass = 'border-amber-500/45';
+          accentTextClass = 'text-amber-400';
+          barClasses = 'cooked-stripes bg-rose-600';
+          headlineHTML = `${formatMark(marksNeeded)} / ${formatMark(compreMax)} needed <span class="${accentTextClass}">(${roundedReqPct}%)</span>`;
+          subtext = `Aiming for ${targetPct}% overall? Even the professor doesn't give extra credit for vibes.`;
+        } else if (rawMarksNeeded <= 0) {
+          badgeText = '😎 Already Safe — Victory Lap Mode';
+          badgeClasses = 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300';
+          boxBorderClass = 'border-emerald-500/35';
+          accentTextClass = 'text-emerald-400';
+          barClasses = 'bg-emerald-500';
+          headlineHTML = `0 / ${formatMark(compreMax)} marks needed <span class="${accentTextClass}">(0%)</span>`;
+          subtext = `You already hit your ${targetPct}% target from Pre-Compre alone. Just show up, stay awake, and enjoy the breeze.`;
+        } else if (reqComprePct > 100) {
+          const shortfall = formatMark(marksNeeded - compreMax);
+          badgeText = '💀 Mathematically Cooked';
+          badgeClasses = 'border-rose-500/40 bg-rose-500/20 text-rose-300';
+          boxBorderClass = 'border-rose-500/45';
+          accentTextClass = 'text-rose-400';
+          barClasses = 'cooked-stripes bg-rose-600';
+          headlineHTML = `${formatMark(marksNeeded)} / ${formatMark(compreMax)} needed <span class="${accentTextClass}">(${roundedReqPct}%)</span>`;
+          subtext = `Mathematically cooked—time to pray for relative grading. Even a full ${formatMark(compreMax)}/${formatMark(compreMax)} leaves you ${shortfall} pts short of ${targetPct}%.`;
+        } else if (reqComprePct <= 40) {
+          if (syllabusCovered >= 50) {
+            badgeText = '🟢 Cruise Control — Easy W';
+            badgeClasses = 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300';
+            boxBorderClass = 'border-emerald-500/30';
+            accentTextClass = 'text-emerald-400';
+            barClasses = 'bg-gradient-to-r from-emerald-500 to-teal-400';
+            subtext = `Only ${roundedReqPct}% needed in Compre and you've already covered ${syllabusCovered}% of the syllabus. Smooth sailing.`;
+          } else {
+            badgeText = '🟡 Chill Target, Don’t Get Complacent';
+            badgeClasses = 'border-amber-500/35 bg-amber-500/15 text-amber-300';
+            boxBorderClass = 'border-amber-500/30';
+            accentTextClass = 'text-amber-400';
+            barClasses = 'bg-gradient-to-r from-emerald-400 to-amber-400';
+            subtext = `You only need ${roundedReqPct}% in Compre—very doable, just actually cover the remaining ${syllabusLeft}% syllabus before exam morning.`;
+          }
+          headlineHTML = `${formatMark(marksNeeded)} / ${formatMark(compreMax)} marks needed <span class="${accentTextClass}">(${roundedReqPct}%)</span>`;
+        } else if (reqComprePct <= 65) {
+          if (syllabusCovered >= 50) {
+            badgeText = '🟢 Solid Position — Lock In';
+            badgeClasses = 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300';
+            boxBorderClass = 'border-emerald-500/30';
+            accentTextClass = 'text-emerald-400';
+            barClasses = 'bg-gradient-to-r from-indigo-500 to-emerald-400';
+            subtext = `You need ${roundedReqPct}% in Compre, and with ${syllabusCovered}% syllabus done, a solid PYQ revision will seal it.`;
+          } else {
+            badgeText = '🟠 Caffeine & Past Papers Mode';
+            badgeClasses = 'border-amber-500/35 bg-amber-500/15 text-amber-300';
+            boxBorderClass = 'border-amber-500/30';
+            accentTextClass = 'text-amber-400';
+            barClasses = 'bg-gradient-to-r from-amber-500 to-orange-500';
+            subtext = `Manageable ${roundedReqPct}% target, but with ${syllabusLeft}% of the syllabus untouched, it's time to lock in fast.`;
+          }
+          headlineHTML = `${formatMark(marksNeeded)} / ${formatMark(compreMax)} marks needed <span class="${accentTextClass}">(${roundedReqPct}%)</span>`;
+        } else if (reqComprePct <= 85) {
+          if (syllabusCovered >= 60) {
+            badgeText = '🟠 Clutch Territory — High Focus';
+            badgeClasses = 'border-amber-500/40 bg-amber-500/15 text-amber-300';
+            boxBorderClass = 'border-amber-500/35';
+            accentTextClass = 'text-amber-400';
+            barClasses = 'bg-gradient-to-r from-amber-500 to-rose-500';
+            subtext = `You need a strong ${roundedReqPct}% performance. Since you've covered ${syllabusCovered}%, focus on high-weightage problems now.`;
+          } else {
+            badgeText = '🔥 Red Alert — Danger Zone';
+            badgeClasses = 'border-rose-500/35 bg-rose-500/15 text-rose-300';
+            boxBorderClass = 'border-amber-500/30';
+            accentTextClass = 'text-amber-400';
+            barClasses = 'bg-gradient-to-r from-amber-500 to-rose-500';
+            subtext = `${roundedReqPct}% needed with ${syllabusLeft}% of the syllabus untouched? Time to lock in on high-weightage topics immediately.`;
+          }
+          headlineHTML = `${formatMark(marksNeeded)} / ${formatMark(compreMax)} marks needed <span class="${accentTextClass}">(${roundedReqPct}%)</span>`;
+        } else {
+          badgeText = '🚨 All-Out Clutch Required';
+          badgeClasses = 'border-rose-500/40 bg-rose-500/20 text-rose-300';
+          boxBorderClass = 'border-rose-500/40';
+          accentTextClass = 'text-rose-400';
+          barClasses = 'bg-gradient-to-r from-rose-500 to-red-600';
+          headlineHTML = `${formatMark(marksNeeded)} / ${formatMark(compreMax)} marks needed <span class="${accentTextClass}">(${roundedReqPct}%)</span>`;
+          subtext = `${roundedReqPct}% in Compre is steep—prioritize past papers, formula sheets, and high-weightage units right now.`;
+        }
+
+        if (diagnosisBadge) {
+          diagnosisBadge.textContent = badgeText;
+          diagnosisBadge.className = `inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${badgeClasses}`;
+        }
+
+        if (resultBox) {
+          resultBox.className = `relative mt-5 overflow-hidden rounded-2xl border ${boxBorderClass} bg-gradient-to-b from-zinc-900/95 to-zinc-950 p-5 transition-all duration-300`;
+        }
+        if (marksHeadline) {
+          marksHeadline.innerHTML = headlineHTML;
+        }
+        if (marksSubtext) {
+          marksSubtext.textContent = subtext;
+        }
+
+        const barWidth = Math.min(100, Math.max(0, reqComprePct));
+        if (meterLabel) {
+          meterLabel.textContent = `${roundedReqPct}% of Compre`;
+        }
+        if (difficultyBar) {
+          difficultyBar.className = `h-full rounded-full transition-all duration-300 ${barClasses}`;
+          difficultyBar.style.width = `${barWidth}%`;
+        }
+
+        currentShareSummary = `CompreClutch Check ⚡\n• Pre-Compre: ${formatMark(preScored)}/${formatMark(preMax)}\n• Goal: ${targetPct}% overall (${syllabusCovered}% syllabus done)\n• Needed in Compre: ${formatMark(marksNeeded)}/${formatMark(compreMax)} (${roundedReqPct}%)\n• Verdict: ${badgeText}`;
+
+        if (triggerAnimation) {
+          resultBox.classList.remove('animate-fate-pulse');
+          btnShimmer.classList.remove('animate-shimmer');
+          void resultBox.offsetWidth;
+          resultBox.classList.add('animate-fate-pulse');
+          btnShimmer.classList.add('animate-shimmer');
+        }
+      }
+
+      // Sync only input UI controls (slider fill, preset pills, over-max warning) without revealing/updating results
+      function syncInputsOnly() {
+        const preScored = Math.max(0, parseFloat(preScoredInput.value) || 0);
+        const preMax = Math.max(1, parseFloat(preMaxInput.value) || 60);
+        const targetPct = Math.max(1, parseFloat(targetPctInput.value) || 40);
+        const syllabusCovered = Math.min(100, Math.max(0, parseInt(syllabusSlider.value, 10) || 0));
+
+        if (preScored > preMax) {
+          inputWarning.classList.remove('hidden');
+        } else {
+          inputWarning.classList.add('hidden');
+        }
+
+        updatePresetPillStyles(targetPct);
+        updateSliderVisuals(syllabusCovered);
+
+        // Hide previously revealed result until user clicks "Calculate My Fate" again
+        if (hasCalculatedOnce || isRevealingFate) {
+          if (fateRevealTimer) {
+            clearInterval(fateRevealTimer);
+            fateRevealTimer = null;
+          }
+          isRevealingFate = false;
+          hasCalculatedOnce = false;
+          resultBox.classList.add('hidden');
+
+          calculateFateBtn.disabled = false;
+          calculateFateBtn.classList.remove('opacity-80', 'cursor-wait');
+          calculateFateBtn.innerHTML = `
+            <span id="btn-shimmer" class="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent"></span>
+            <span class="relative flex items-center justify-center gap-2">
+              <span>⚡ Calculate My Fate</span>
+            </span>
+          `;
+        }
+      }
+
+      [preScoredInput, preMaxInput, compreMaxInput, targetPctInput].forEach((input) => {
+        input.addEventListener('input', syncInputsOnly);
+      });
+
+      syllabusSlider.addEventListener('input', syncInputsOnly);
+
+      presetPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          targetPctInput.value = pill.dataset.preset;
+          syncInputsOnly();
+        });
+      });
+
+      function finishFateReveal(withPulse = true) {
+        if (fateRevealTimer) {
+          clearInterval(fateRevealTimer);
+          fateRevealTimer = null;
+        }
+        isRevealingFate = false;
+
+        fateLoadingOverlay.classList.add('hidden');
+        fateLoadingOverlay.classList.remove('flex');
+        resultInnerContent.classList.remove('blur-lg', 'scale-[0.98]', 'opacity-35', 'pointer-events-none', 'select-none');
+
+        calculateFateBtn.disabled = false;
+        calculateFateBtn.classList.remove('opacity-80', 'cursor-wait');
+        calculateFateBtn.innerHTML = `
+          <span id="btn-shimmer" class="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent"></span>
+          <span class="relative flex items-center justify-center gap-2">
+            <span>⚡ Calculate My Fate</span>
+          </span>
+        `;
+
+        if (withPulse) {
+          resultBox.classList.remove('animate-fate-pulse');
+          void resultBox.offsetWidth;
+          resultBox.classList.add('animate-fate-pulse');
+        }
+      }
+
+      calculateFateBtn.addEventListener('click', () => {
+        // Compute updated numbers silently behind the blur first and reveal the result box
+        hasCalculatedOnce = true;
+        calculateSurvival(false);
+
+        // Clear any running reveal sequence if clicked again
+        if (fateRevealTimer) {
+          clearInterval(fateRevealTimer);
+          fateRevealTimer = null;
+        }
+
+        isRevealingFate = true;
+        const totalDurationMs = 10000;
+        const tickMs = 100;
+        const startTime = Date.now();
+        let quipIdx = Math.floor(Math.random() * FATE_LOADING_QUIPS.length);
+
+        // Lock button & apply heavy blur + dramatic overlay
+        calculateFateBtn.disabled = true;
+        calculateFateBtn.classList.add('opacity-80', 'cursor-wait');
+        calculateFateBtn.innerHTML = `
+          <span class="relative flex items-center justify-center gap-2">
+            <span class="animate-spin">⏳</span>
+            <span>Summoning Your Compre Fate...</span>
+          </span>
+        `;
+
+        resultInnerContent.classList.add('blur-lg', 'scale-[0.98]', 'opacity-35', 'pointer-events-none', 'select-none');
+        fateLoadingOverlay.classList.remove('hidden');
+        fateLoadingOverlay.classList.add('flex');
+        fateCountdownEl.textContent = '10';
+        fateLoadingBar.style.width = '0%';
+        fateLoadingQuip.textContent = FATE_LOADING_QUIPS[quipIdx];
+
+        // Scroll smoothly if result box is out of view on mobile
+        resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        fateRevealTimer = setInterval(() => {
+          const elapsed = Date.now() - startTime;
+          const remainingMs = Math.max(0, totalDurationMs - elapsed);
+          const secondsLeft = Math.ceil(remainingMs / 1000);
+          const progressPct = Math.min(100, (elapsed / totalDurationMs) * 100);
+
+          fateCountdownEl.textContent = secondsLeft.toString();
+          fateLoadingBar.style.width = `${progressPct}%`;
+
+          // Cycle across the 3 crazy lines evenly over the 10s countdown (~3.33s each)
+          const newQuipStep = Math.min(
+            FATE_LOADING_QUIPS.length - 1,
+            Math.floor((elapsed / totalDurationMs) * FATE_LOADING_QUIPS.length)
+          );
+          const currentQuip = FATE_LOADING_QUIPS[(quipIdx + newQuipStep) % FATE_LOADING_QUIPS.length];
+          if (fateLoadingQuip.textContent !== currentQuip) {
+            fateLoadingQuip.textContent = currentQuip;
+          }
+
+          if (remainingMs <= 0) {
+            finishFateReveal(true);
+          }
+        }, tickMs);
+      });
+
+      skipFateBtn.addEventListener('click', () => {
+        finishFateReveal(true);
+      });
+
+      resetCalcBtn.addEventListener('click', () => {
+        if (fateRevealTimer) {
+          clearInterval(fateRevealTimer);
+          fateRevealTimer = null;
+        }
+        isRevealingFate = false;
+        hasCalculatedOnce = false;
+
+        preScoredInput.value = '26';
+        preMaxInput.value = '60';
+        compreMaxInput.value = '40';
+        targetPctInput.value = '60';
+        syllabusSlider.value = '30';
+        syncInputsOnly();
+        resultBox.classList.add('hidden');
+        showToast('Calculator reset to defaults', '🔄');
+      });
+
+      shareFateBtn.addEventListener('click', () => {
+        copyTextToClipboard(currentShareSummary, 'Compre fate copied! Paste in your hostel group.');
+      });
+
+      memeCaptionBtn.addEventListener('click', handleMemeTap);
+
+      compreSeasonPill.addEventListener('click', () => {
+        headerTapCount += 1;
+        clearTimeout(headerTapTimer);
+        headerTapTimer = setTimeout(() => {
+          headerTapCount = 0;
+        }, 1600);
+
+        if (headerTapCount >= 5) {
+          headerTapCount = 0;
+          toggleOverdriveMode();
+        }
+      });
+
+      const konamiSequence = [
+        'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown',
+        'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'
+      ];
+      let konamiBuffer = [];
+      window.addEventListener('keydown', (e) => {
+        const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        konamiBuffer.push(key);
+        if (konamiBuffer.length > konamiSequence.length) {
+          konamiBuffer.shift();
+        }
+        if (konamiBuffer.join(',') === konamiSequence.join(',')) {
+          konamiBuffer = [];
+          toggleOverdriveMode();
+        }
+      });
+
+      closeOverdriveToast.addEventListener('click', () => {
+        overdriveToast.classList.add('hidden');
+      });
+
+      // Initialize input visuals only—keep result hidden until "Calculate My Fate" is clicked
+      syncInputsOnly();
+    })();
+  </script>
+</body>
+</html>
